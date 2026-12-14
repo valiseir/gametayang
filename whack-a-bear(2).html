@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff0f5">
+<title>Whack-a-Bear</title>
+<style>
+:root{--pink:#f6c9da;--blue:#c9e3f8;--cream:#fff4df;--lav:#ded2f2;--ink:#604b60;--deep:#8e6681}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+body{background:radial-gradient(circle at 15% 10%,#fff 0,transparent 32%),linear-gradient(145deg,#fff1f5,#edf6ff 55%,#fff5e5);min-height:100svh;display:flex;justify-content:center;overflow-x:hidden;touch-action:manipulation}
+.app{width:min(100%,560px);min-height:100svh;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:13px}
+header{text-align:center;padding:3px 0 0}
+h1{font-size:clamp(27px,8vw,38px);line-height:1;margin:0;font-weight:900;letter-spacing:-1.4px;color:#9a6688}
+.subtitle{font-size:12px;margin:7px 0 0;color:#947d91}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.stat{background:#ffffffb8;border:1px solid #fff;border-radius:17px;padding:10px 8px;text-align:center;box-shadow:0 5px 16px #80608012}
+.stat small{display:block;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#9a8298;font-weight:800}
+.stat strong{display:block;font-size:23px;line-height:1.25;color:#75566f;font-variant-numeric:tabular-nums}
+.hearts{letter-spacing:2px;color:#e47d9f;font-size:17px}
+.controls{display:flex;gap:9px;justify-content:center}
+button{border:0;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}
+.control{flex:1;max-width:150px;min-height:45px;border-radius:15px;color:#fff;background:#a8799c;box-shadow:0 4px 0 #895e80}
+.control.secondary{background:#8eabc5;box-shadow:0 4px 0 #6d8ba8}
+.control:disabled{opacity:.45;box-shadow:none;cursor:default}
+.arena{position:relative;flex:1;min-height:340px;display:flex;align-items:center;justify-content:center;padding:16px 8px 24px}
+.ground{position:absolute;inset:18px 0 8px;border-radius:30px;background:linear-gradient(180deg,#ffffff72,#f4e5f2a8);border:1px solid #ffffffc9;box-shadow:inset 0 2px 12px #fff8}
+.holes{position:relative;z-index:1;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,3vw,17px);align-items:center}
+.hole{height:clamp(104px,27vw,132px);min-width:0;position:relative;border-radius:50%;background:linear-gradient(180deg,#98738e,#694d69);box-shadow:inset 0 8px 9px #49364f,0 8px 0 #d8bdd0,0 12px 18px #80608020;overflow:hidden;border:3px solid #f9e8f2;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding:0 0 8px;user-select:none}
+.hole:after{content:"";position:absolute;inset:7px 7px auto;height:25%;border-radius:50%;background:#ffffff18;pointer-events:none}
+.bear{position:absolute;bottom:-8px;left:50%;transform:translate(-50%,110%);font-size:clamp(37px,10vw,53px);line-height:1;transition:transform .12s ease-out;filter:drop-shadow(0 3px 1px #37263a45);pointer-events:none}
+.hole.up .bear{transform:translate(-50%,0)}
+.hole.hit .bear{transform:translate(-50%,110%) scale(.7);opacity:0;filter:brightness(1.25)}
+.hole .shine{position:absolute;z-index:2;bottom:8px;width:65%;height:7px;border-radius:50%;background:#ffffff20}
+.message{position:absolute;z-index:3;top:5px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;color:#876780;white-space:nowrap;text-align:center}
+.overlay{position:absolute;z-index:5;inset:18px 0 8px;border-radius:30px;background:#fffaf1d9;backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+.overlay-card{max-width:270px}
+.overlay .big{font-size:54px;line-height:1.2}
+.overlay h2{margin:8px 0 5px;font-size:22px;color:#946987}
+.overlay p{font-size:13px;line-height:1.5;margin:0;color:#8c7888}
+.overlay.hidden{display:none}
+.tip{text-align:center;font-size:11px;color:#927e90;margin-top:-7px}
+footer{text-align:center;font-size:10px;color:#a28d9f;padding-bottom:2px}
+@media(max-width:380px){.app{padding-left:11px;padding-right:11px}.holes{gap:6px}.hole{height:98px}.arena{min-height:310px}}
+@media(min-height:800px){.arena{min-height:390px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+  <h1>WHACK-A-BEAR</h1>
+  <p class="subtitle">Tangkap beruangnya sebelum kabur! ♡</p>
+</header>
+<section class="stats" aria-live="polite">
+  <div class="stat"><small>Skor</small><strong id="score">0</strong></div>
+  <div class="stat"><small>Nyawa</small><strong class="hearts" id="lives">♥ ♥ ♥ ♥ ♥</strong></div>
+  <div class="stat"><small>Waktu</small><strong id="time">30</strong></div>
+</section>
+<div class="controls">
+  <button class="control" id="start">▶ START</button>
+  <button class="control secondary" id="pause" disabled>Ⅱ PAUSE</button>
+  <button class="control secondary" id="restart">↻ RESTART</button>
+</div>
+<section class="arena" aria-label="Area permainan">
+  <div class="ground"></div>
+  <div class="message" id="message">Tekan START untuk bermain</div>
+  <div class="holes" id="holes">
+    <button class="hole" data-i="0" aria-label="Lubang 1"><span class="bear">🐻</span><span class="shine"></span></button>
+    <button class="hole" data-i="1" aria-label="Lubang 2"><span class="bear">🐻</span><span class="shine"></span></button>
+    <button class="hole" data-i="2" aria-label="Lubang 3"><span class="bear">🐻</span><span class="shine"></span></button>
+    <button class="hole" data-i="3" aria-label="Lubang 4"><span class="bear">🐻</span><span class="shine"></span></button>
+    <button class="hole" data-i="4" aria-label="Lubang 5"><span class="bear">🐻</span><span class="shine"></span></button>
+  </div>
+  <div class="overlay" id="overlay">
+    <div class="overlay-card"><div class="big">🐻</div><h2>Siap memburu?</h2><p>Ketuk beruang yang muncul. Kalau terlewat, nyawa berkurang. Kamu punya 5 nyawa!</p></div>
+  </div>
+</section>
+<p class="tip">Tips: ketuk langsung beruangnya — jangan sampai lolos!</p>
+<footer>Made with ♡ · DESI'S POCKET ARCADE</footer>
+</main>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const holes=[...document.querySelectorAll('.hole')];
+ let score=0,lives=5,time=30,running=false,paused=false,active=-1,spawnTimer=null,lifeTimer=null,clockTimer=null,round=0;
+ const bestKey='whackBearBest_v1';
+ const setMessage=t=>$('message').textContent=t;
+ function paint(){
+   $('score').textContent=score;
+   $('lives').textContent='♥ '.repeat(lives).trim()+'♡ '.repeat(5-lives);
+   $('time').textContent=time;
+ }
+ function clearActive(missed=false){
+   if(active>=0){
+     const h=holes[active];
+     if(missed && h.classList.contains('up')) lives--;
+     h.classList.remove('up','hit');
+     active=-1;
+     paint();
+   }
+ }
+ function stopTimers(){
+   clearTimeout(spawnTimer);clearTimeout(lifeTimer);clearInterval(clockTimer);
+   spawnTimer=lifeTimer=clockTimer=null;
+ }
+ function finish(title,sub){
+   running=false;paused=false;stopTimers();clearActive(false);
+   $('pause').disabled=true;$('pause').textContent='Ⅱ PAUSE';
+   $('start').disabled=false;$('start').textContent='▶ MAIN LAGI';
+   $('overlay').classList.remove('hidden');
+   $('overlay').querySelector('.big').textContent=lives===0?'🥺':'🏆';
+   $('overlay').querySelector('h2').textContent=title;
+   $('overlay').querySelector('p').textContent=sub+' Skor akhir: '+score+'.';
+   setMessage('Permainan selesai');
+ }
+ function spawn(){
+   if(!running||paused)return;
+   clearActive(true);
+   if(lives<=0){finish('Game over!','Beruangnya kabur semua.');return}
+   let next=Math.floor(Math.random()*5);
+   if(next===active)next=(next+1+Math.floor(Math.random()*4))%5;
+   active=next;round++;
+   const h=holes[active];h.classList.add('up');
+   const duration=Math.max(550,1050-score*7);
+   lifeTimer=setTimeout(()=>{
+     if(!running||paused)return;
+     clearActive(true);
+     if(lives<=0){finish('Game over!','Coba lagi, kali ini lebih sigap.');return}
+     spawnTimer=setTimeout(spawn,Math.max(180,430-score*2));
+   },duration);
+ }
+ function start(){
+   stopTimers();holes.forEach(h=>h.classList.remove('up','hit'));
+   score=0;lives=5;time=30;active=-1;round=0;running=true;paused=false;paint();
+   $('overlay').classList.add('hidden');$('start').disabled=true;$('pause').disabled=false;$('pause').textContent='Ⅱ PAUSE';
+   setMessage('Awas! Beruang muncul dari lubang!');
+   clockTimer=setInterval(()=>{
+     if(!running||paused)return;
+     time--;paint();
+     if(time<=0)finish('Waktu habis!','Hebat, kamu berhasil bertahan.');
+   },1000);
+   spawnTimer=setTimeout(spawn,450);
+ }
+ function pause(){
+   if(!running)return;
+   if(!paused){
+     paused=true;clearTimeout(spawnTimer);clearTimeout(lifeTimer);
+     $('pause').textContent='▶ LANJUT';setMessage('Game dijeda');
+     $('overlay').classList.remove('hidden');
+     $('overlay').querySelector('.big').textContent='⏸️';
+     $('overlay').querySelector('h2').textContent='Istirahat dulu';
+     $('overlay').querySelector('p').textContent='Tekan LANJUT untuk kembali bermain.';
+   }else{
+     paused=false;$('overlay').classList.add('hidden');$('pause').textContent='Ⅱ PAUSE';
+     setMessage('Lanjut! Fokus ke beruangnya.');
+     if(active>=0){
+       const h=holes[active];h.classList.add('up');
+       lifeTimer=setTimeout(()=>{clearActive(true);if(lives<=0)finish('Game over!','Beruangnya kabur semua.');else spawnTimer=setTimeout(spawn,250)},700);
+     }else spawnTimer=setTimeout(spawn,350);
+   }
+ }
+ holes.forEach(h=>h.addEventListener('pointerdown',e=>{
+   e.preventDefault();
+   if(!running||paused)return;
+   const i=Number(h.dataset.i);
+   if(i===active&&h.classList.contains('up')){
+     clearTimeout(lifeTimer);score+=1;
+     h.classList.add('hit');h.classList.remove('up');setTimeout(()=>h.classList.remove('hit'),150);active=-1;paint();
+     setMessage(['Mantap!','Kena!','Gokil!','Nice!'][Math.floor(Math.random()*4)]);
+     spawnTimer=setTimeout(spawn,Math.max(170,360-score*2));
+   }
+ }));
+ $('start').addEventListener('click',start);
+ $('restart').addEventListener('click',start);
+ $('pause').addEventListener('click',pause);
+ paint();
+})();
+</script>
+</body>
+</html>
